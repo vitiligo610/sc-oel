@@ -4,13 +4,17 @@ import model.*;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.util.ArrayList;
 
 public class TodoAppFrame extends JFrame {
-    private final DefaultListModel<Task> taskListModel;
+    private final ArrayList<Task> allTasks;
+    private final DefaultListModel<Task> displayListModel;
 
     private final JList<Task> taskList;
     private final JTextField taskInputField;
     private final JComboBox<Priority> priorityComboBox;
+    private final JComboBox<String> filterPriorityComboBox;
+    private final JComboBox<String> filterCompletionComboBox;
 
     public TodoAppFrame() {
         setTitle("TODO List App");
@@ -23,8 +27,9 @@ public class TodoAppFrame extends JFrame {
         JPanel contentPane = (JPanel) getContentPane();
         contentPane.setBorder(new EmptyBorder(10, 10, 10, 10));
 
-        taskListModel = new DefaultListModel<>();
-        taskList = new JList<>(taskListModel);
+        allTasks = new ArrayList<>();
+        displayListModel = new DefaultListModel<>();
+        taskList = new JList<>(displayListModel);
         taskList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
         JScrollPane scrollPane = new JScrollPane(taskList);
@@ -44,34 +49,98 @@ public class TodoAppFrame extends JFrame {
 
         add(inputPanel, BorderLayout.SOUTH);
 
-        JPanel buttonPanel = new JPanel();
-        buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
-        buttonPanel.setBorder(new EmptyBorder(0, 10, 0, 0));
+        JPanel eastPanel = new JPanel();
+        eastPanel.setLayout(new BoxLayout(eastPanel, BoxLayout.Y_AXIS));
+        eastPanel.setBorder(new EmptyBorder(0, 10, 0, 0));
+
+        JPanel filterPanel = new JPanel(new GridBagLayout());
+        filterPanel.setBorder(BorderFactory.createTitledBorder("Filters"));
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(2, 0, 2, 0);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+
+        filterPriorityComboBox = new JComboBox<>(new String[]{"All Priorities", "High", "Medium", "Low"});
+        filterCompletionComboBox = new JComboBox<>(new String[]{"All Status", "Completed", "Pending"});
+
+        gbc.gridx = 0; gbc.gridy = 0;
+        filterPanel.add(new JLabel("By Priority:"), gbc);
+        gbc.gridy = 1;
+        filterPanel.add(filterPriorityComboBox, gbc);
+        gbc.gridy = 2;
+        filterPanel.add(new JLabel("By Status:"), gbc);
+        gbc.gridy = 3;
+        filterPanel.add(filterCompletionComboBox, gbc);
+
+        filterPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        eastPanel.add(filterPanel);
+        eastPanel.add(Box.createRigidArea(new Dimension(0, 15)));
+
+        JPanel actionButtonPanel = new JPanel();
+        actionButtonPanel.setLayout(new BoxLayout(actionButtonPanel, BoxLayout.Y_AXIS));
+        actionButtonPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JButton editTaskButton = new JButton("Edit Selected");
         JButton deleteTaskButton = new JButton("Delete Selected");
         JButton completeTaskButton = new JButton("Mark as Complete");
 
         Dimension buttonSize = new Dimension(150, 30);
-        editTaskButton.setPreferredSize(buttonSize);
-        deleteTaskButton.setPreferredSize(buttonSize);
-        completeTaskButton.setPreferredSize(buttonSize);
+
         editTaskButton.setMaximumSize(buttonSize);
         deleteTaskButton.setMaximumSize(buttonSize);
         completeTaskButton.setMaximumSize(buttonSize);
+        editTaskButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        deleteTaskButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        completeTaskButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        buttonPanel.add(editTaskButton);
-        buttonPanel.add(Box.createRigidArea(new Dimension(0, 5)));
-        buttonPanel.add(deleteTaskButton);
-        buttonPanel.add(Box.createRigidArea(new Dimension(0, 5)));
-        buttonPanel.add(completeTaskButton);
+        actionButtonPanel.add(editTaskButton);
+        actionButtonPanel.add(Box.createRigidArea(new Dimension(0, 5)));
+        actionButtonPanel.add(deleteTaskButton);
+        actionButtonPanel.add(Box.createRigidArea(new Dimension(0, 5)));
+        actionButtonPanel.add(completeTaskButton);
 
-        add(buttonPanel, BorderLayout.EAST);
+        eastPanel.add(actionButtonPanel);
+        eastPanel.add(Box.createVerticalGlue());
+
+        add(eastPanel, BorderLayout.EAST);
 
         addTaskButton.addActionListener(e -> addTask());
         editTaskButton.addActionListener(e -> editTask());
         deleteTaskButton.addActionListener(e -> deleteTask());
         completeTaskButton.addActionListener(e -> completeTask());
+
+        filterPriorityComboBox.addActionListener(e -> refreshTaskList());
+        filterCompletionComboBox.addActionListener(e -> refreshTaskList());
+    }
+
+    private void refreshTaskList() {
+        String priorityFilter = filterPriorityComboBox.getSelectedItem() != null ? (String) filterPriorityComboBox.getSelectedItem() : "All Priorities";
+        String completionFilter = filterCompletionComboBox.getSelectedItem() != null ? (String) filterCompletionComboBox.getSelectedItem() : "All Status";
+
+        displayListModel.clear();
+
+        for (Task task : allTasks) {
+            boolean priorityMatch = false;
+            boolean completionMatch = false;
+
+            if (priorityFilter.equals("All Priorities")) {
+                priorityMatch = true;
+            } else if (priorityFilter.equalsIgnoreCase(task.getPriority().toString())) {
+                priorityMatch = true;
+            }
+
+            if (completionFilter.equals("All Status")) {
+                completionMatch = true;
+            } else if (completionFilter.equals("Completed") && task.isComplete()) {
+                completionMatch = true;
+            } else if (completionFilter.equals("Pending") && !task.isComplete()) {
+                completionMatch = true;
+            }
+
+            if (priorityMatch && completionMatch) {
+                displayListModel.addElement(task);
+            }
+        }
     }
 
     private void addTask() {
@@ -87,7 +156,8 @@ public class TodoAppFrame extends JFrame {
         }
 
         Task newTask = new Task(description, priority);
-        taskListModel.addElement(newTask);
+        allTasks.add(newTask);
+        refreshTaskList();
 
         taskInputField.setText("");
     }
@@ -103,7 +173,7 @@ public class TodoAppFrame extends JFrame {
             return;
         }
 
-        Task selectedTask = taskListModel.getElementAt(selectedIndex);
+        Task selectedTask = displayListModel.getElementAt(selectedIndex);
 
         String newDescription = JOptionPane.showInputDialog(this,
                 "Edit Task Description:",
@@ -112,7 +182,7 @@ public class TodoAppFrame extends JFrame {
         if (newDescription != null && !newDescription.trim().isEmpty()) {
             selectedTask.setDescription(newDescription.trim());
 
-            taskListModel.set(selectedIndex, selectedTask);
+            refreshTaskList();
         }
     }
 
@@ -133,7 +203,8 @@ public class TodoAppFrame extends JFrame {
                 JOptionPane.YES_NO_OPTION);
 
         if (choice == JOptionPane.YES_OPTION) {
-            taskListModel.remove(selectedIndex);
+            allTasks.remove(selectedIndex);
+            refreshTaskList();
         }
     }
 
@@ -148,7 +219,7 @@ public class TodoAppFrame extends JFrame {
             return;
         }
 
-        Task selectedTask = taskListModel.getElementAt(selectedIndex);
+        Task selectedTask = displayListModel.getElementAt(selectedIndex);
 
         if (selectedTask.isComplete()) {
             JOptionPane.showMessageDialog(this,
@@ -160,6 +231,7 @@ public class TodoAppFrame extends JFrame {
 
         selectedTask.setComplete(true);
 
-        taskListModel.set(selectedIndex, selectedTask);
+        allTasks.set(selectedIndex, selectedTask);
+        refreshTaskList();
     }
 }
