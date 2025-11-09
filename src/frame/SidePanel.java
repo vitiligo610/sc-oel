@@ -1,13 +1,16 @@
 package frame;
 
+import model.Category;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.ActionListener;
+import java.util.List;
 
 public class SidePanel extends JPanel {
     private final JComboBox<String> filterPriorityComboBox;
     private final JComboBox<String> filterCompletionComboBox;
+    private final JComboBox<Category> filterCategoryComboBox;
 
     public SidePanel(ActionListener filterListener, ActionListener editListener,
                      ActionListener deleteListener, ActionListener completeListener) {
@@ -24,19 +27,18 @@ public class SidePanel extends JPanel {
 
         filterPriorityComboBox = new JComboBox<>(new String[]{"All Priorities", "High", "Medium", "Low"});
         filterCompletionComboBox = new JComboBox<>(new String[]{"All Status", "Completed", "Pending"});
+        filterCategoryComboBox = new JComboBox<>();
 
-        gbc.gridx = 0; gbc.gridy = 0;
-        filterPanel.add(new JLabel("By Priority:"), gbc);
-        gbc.gridy = 1;
-        filterPanel.add(filterPriorityComboBox, gbc);
-        gbc.gridy = 2;
-        filterPanel.add(new JLabel("By Status:"), gbc);
-        gbc.gridy = 3;
-        filterPanel.add(filterCompletionComboBox, gbc);
+        gbc.gridx = 0;
+        gbc.gridy = 0; filterPanel.add(new JLabel("By Priority:"), gbc);
+        gbc.gridy = 1; filterPanel.add(filterPriorityComboBox, gbc);
+        gbc.gridy = 2; filterPanel.add(new JLabel("By Status:"), gbc);
+        gbc.gridy = 3; filterPanel.add(filterCompletionComboBox, gbc);
+        gbc.gridy = 4; filterPanel.add(new JLabel("By Category:"), gbc);
+        gbc.gridy = 5; filterPanel.add(filterCategoryComboBox, gbc);
 
         filterPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // --- Action Button Panel ---
         JPanel actionButtonPanel = new JPanel();
         actionButtonPanel.setLayout(new BoxLayout(actionButtonPanel, BoxLayout.Y_AXIS));
         actionButtonPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -66,6 +68,8 @@ public class SidePanel extends JPanel {
 
         filterPriorityComboBox.addActionListener(filterListener);
         filterCompletionComboBox.addActionListener(filterListener);
+        filterCategoryComboBox.addActionListener(filterListener);
+
         editTaskButton.addActionListener(editListener);
         deleteTaskButton.addActionListener(deleteListener);
         completeTaskButton.addActionListener(completeListener);
@@ -77,5 +81,29 @@ public class SidePanel extends JPanel {
 
     public String getCompletionFilter() {
         return filterCompletionComboBox.getSelectedItem() != null ? (String) filterCompletionComboBox.getSelectedItem() : "All Status";
+    }
+
+    public Category getCategoryFilter() {
+        return (Category) filterCategoryComboBox.getSelectedItem();
+    }
+
+    public void updateCategories(List<Category> categories) {
+        filterCategoryComboBox.removeAllItems();
+        filterCategoryComboBox.addItem(null);
+
+        filterCategoryComboBox.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value == null) {
+                    setText("All Categories");
+                }
+                return this;
+            }
+        });
+
+        for (Category c : categories) {
+            filterCategoryComboBox.addItem(c);
+        }
     }
 }

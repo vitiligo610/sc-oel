@@ -1,8 +1,7 @@
 package frame;
 
 import data.DatabaseManager;
-import model.Priority;
-import model.Task;
+import model.*;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -10,7 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class TodoAppFrame extends JFrame {
-    private final List<Task> allTasks;
+    private List<Task> allTasks;
+    private List<Category> allCategories;
     private final DefaultListModel<Task> displayListModel;
     private final DatabaseManager dbManager;
 
@@ -23,7 +23,7 @@ public class TodoAppFrame extends JFrame {
 
     public TodoAppFrame() {
         setTitle("TODO List App");
-        setSize(600, 450);
+        setSize(600, 500);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
@@ -32,7 +32,8 @@ public class TodoAppFrame extends JFrame {
         contentPane.setBorder(new EmptyBorder(10, 10, 10, 10));
 
         dbManager = new DatabaseManager();
-        allTasks = new ArrayList<>(dbManager.loadTasks());
+        allTasks = new ArrayList<>();
+        allCategories = new ArrayList<>();
         displayListModel = new DefaultListModel<>();
 
         taskList = new JList<>(displayListModel);
@@ -56,28 +57,61 @@ public class TodoAppFrame extends JFrame {
         add(inputPanel, BorderLayout.SOUTH);
         add(sidePanel, BorderLayout.EAST);
 
+        JMenuBar menuBar = new JMenuBar();
+        JMenu manageMenu = new JMenu("Manage");
+        JMenuItem categoriesItem = new JMenuItem("Categories...");
+
+        categoriesItem.addActionListener(e -> openCategoryManager());
+
+        manageMenu.add(categoriesItem);
+        menuBar.add(manageMenu);
+        setJMenuBar(menuBar);
+
+        refreshAllDataAndUI();
+    }
+
+    private void openCategoryManager() {
+        CategoryManagerDialog dialog = new CategoryManagerDialog(
+                this,
+                dbManager,
+                this::refreshAllDataAndUI
+        );
+        dialog.setVisible(true);
+    }
+
+    private void refreshAllDataAndUI() {
+        allCategories = dbManager.loadCategories();
+        allTasks = dbManager.loadTasks();
+
+        inputPanel.updateCategories(allCategories);
+        sidePanel.updateCategories(allCategories);
+
         refreshTaskList();
     }
 
     private void refreshTaskList() {
         String priorityFilter = sidePanel.getPriorityFilter();
         String completionFilter = sidePanel.getCompletionFilter();
+        Category categoryFilter = sidePanel.getCategoryFilter();
 
         displayListModel.clear();
 
         for (Task task : allTasks) {
-            boolean priorityMatch = priorityFilter.equals("All Priorities") || priorityFilter.equalsIgnoreCase(task.getPriority().toString());
+            boolean priorityMatch = "All Priorities".equals(priorityFilter) ||
+                    priorityFilter.equalsIgnoreCase(task.getPriority().toString());
 
-            boolean completionMatch = false;
-            if (completionFilter.equals("All Status")) {
-                completionMatch = true;
-            } else if (completionFilter.equals("Completed") && task.isComplete()) {
-                completionMatch = true;
-            } else if (completionFilter.equals("Pending") && !task.isComplete()) {
-                completionMatch = true;
+            boolean completionMatch = "All Status".equals(completionFilter) ||
+                    ("Completed".equals(completionFilter) && task.isComplete()) ||
+                    ("Pending".equals(completionFilter) && !task.isComplete());
+
+            boolean categoryMatch;
+            if (categoryFilter == null) {
+                categoryMatch = true;
+            } else {
+                categoryMatch = categoryFilter.equals(task.getCategory());
             }
 
-            if (priorityMatch && completionMatch) {
+            if (priorityMatch && completionMatch && categoryMatch) {
                 displayListModel.addElement(task);
             }
         }
@@ -89,7 +123,7 @@ public class TodoAppFrame extends JFrame {
         }
     }
 
-    private void addTask(String description, Priority priority) {
+    private void addTask(String description, Priority priority, Category category) {
         if (description.isEmpty()) {
             JOptionPane.showMessageDialog(this,
                     "Please enter a task description.",
@@ -99,10 +133,12 @@ public class TodoAppFrame extends JFrame {
         }
 
         Task newTask = new Task(description, priority);
+        newTask.setCategory(category);
+
         dbManager.addTask(newTask);
         allTasks.add(newTask);
-        refreshTaskList();
 
+        refreshTaskList();
         inputPanel.clearInput();
     }
 

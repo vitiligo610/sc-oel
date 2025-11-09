@@ -7,12 +7,14 @@ public class Task implements Serializable {
     private String description;
     private Priority priority;
     private boolean isComplete;
+    private Category category;
 
     public Task(String description, Priority priority) {
         this.id = -1;
         this.description = description;
         this.priority = priority;
         this.isComplete = false;
+        this.category = null;
     }
 
     public int getId() {
@@ -47,9 +49,18 @@ public class Task implements Serializable {
         this.isComplete = isComplete;
     }
 
+    public Category getCategory() {
+        return category;
+    }
+
+    public void setCategory(Category category) {
+        this.category = category;
+    }
+
     @Override
     public String toString() {
         String status = isComplete ? "[Done]" : "[Pending]";
-        return String.format("%s %s (%s)", status, description, priority);
+        String cat = (category != null) ? "[" + category.getName() + "]" : "[No Category]";
+        return String.format("%s %s %s (%s)", status, cat, description, priority);
     }
 }
