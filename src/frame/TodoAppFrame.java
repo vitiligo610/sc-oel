@@ -16,6 +16,9 @@ public class TodoAppFrame extends JFrame {
     private final JComboBox<String> filterPriorityComboBox;
     private final JComboBox<String> filterCompletionComboBox;
 
+    private final JScrollPane scrollPane;
+    private final JLabel emptyListLabel;
+
     public TodoAppFrame() {
         setTitle("TODO List App");
         setSize(600, 450);
@@ -32,7 +35,13 @@ public class TodoAppFrame extends JFrame {
         taskList = new JList<>(displayListModel);
         taskList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-        JScrollPane scrollPane = new JScrollPane(taskList);
+        scrollPane = new JScrollPane(taskList);
+
+        emptyListLabel = new JLabel("No items found.");
+        emptyListLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        emptyListLabel.setFont(new Font("Arial", Font.ITALIC, 16));
+        emptyListLabel.setForeground(Color.GRAY);
+
         add(scrollPane, BorderLayout.CENTER);
 
         JPanel inputPanel = new JPanel(new BorderLayout(10, 10));
@@ -111,6 +120,8 @@ public class TodoAppFrame extends JFrame {
 
         filterPriorityComboBox.addActionListener(e -> refreshTaskList());
         filterCompletionComboBox.addActionListener(e -> refreshTaskList());
+
+        refreshTaskList();
     }
 
     private void refreshTaskList() {
@@ -140,6 +151,12 @@ public class TodoAppFrame extends JFrame {
             if (priorityMatch && completionMatch) {
                 displayListModel.addElement(task);
             }
+        }
+
+        if (displayListModel.isEmpty()) {
+            scrollPane.setViewportView(emptyListLabel);
+        } else {
+            scrollPane.setViewportView(taskList);
         }
     }
 
