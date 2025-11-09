@@ -1,14 +1,26 @@
 package model;
 
-public class Task {
+import java.io.Serializable;
+
+public class Task implements Serializable {
+    private int id;
     private String description;
     private Priority priority;
     private boolean isComplete;
 
     public Task(String description, Priority priority) {
+        this.id = -1;
         this.description = description;
         this.priority = priority;
         this.isComplete = false;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public String getDescription() {

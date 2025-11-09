@@ -1,5 +1,6 @@
 package frame;
 
+import data.DatabaseManager;
 import model.Priority;
 import model.Task;
 import javax.swing.*;
@@ -11,6 +12,7 @@ import java.util.List;
 public class TodoAppFrame extends JFrame {
     private final List<Task> allTasks;
     private final DefaultListModel<Task> displayListModel;
+    private final DatabaseManager dbManager;
 
     private final JList<Task> taskList;
     private final JScrollPane scrollPane;
@@ -29,7 +31,8 @@ public class TodoAppFrame extends JFrame {
         JPanel contentPane = (JPanel) getContentPane();
         contentPane.setBorder(new EmptyBorder(10, 10, 10, 10));
 
-        allTasks = new ArrayList<>();
+        dbManager = new DatabaseManager();
+        allTasks = new ArrayList<>(dbManager.loadTasks());
         displayListModel = new DefaultListModel<>();
 
         taskList = new JList<>(displayListModel);
@@ -96,6 +99,7 @@ public class TodoAppFrame extends JFrame {
         }
 
         Task newTask = new Task(description, priority);
+        dbManager.addTask(newTask);
         allTasks.add(newTask);
         refreshTaskList();
 
@@ -119,6 +123,7 @@ public class TodoAppFrame extends JFrame {
 
         if (newDescription != null && !newDescription.trim().isEmpty()) {
             selectedTask.setDescription(newDescription.trim());
+            dbManager.updateTask(selectedTask);
             refreshTaskList();
         }
     }
@@ -141,6 +146,7 @@ public class TodoAppFrame extends JFrame {
 
         if (choice == JOptionPane.YES_OPTION) {
             allTasks.remove(selectedTask);
+            dbManager.deleteTask(selectedTask);
             refreshTaskList();
         }
     }
@@ -165,6 +171,7 @@ public class TodoAppFrame extends JFrame {
         }
 
         selectedTask.setComplete(true);
+        dbManager.updateTask(selectedTask);
 
         refreshTaskList();
     }
