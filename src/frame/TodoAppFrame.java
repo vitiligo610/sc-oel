@@ -38,6 +38,8 @@ public class TodoAppFrame extends JFrame {
 
         taskList = new JList<>(displayListModel);
         taskList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        taskList.setCellRenderer(new TaskCellRenderer());
+
         scrollPane = new JScrollPane(taskList);
         emptyListLabel = new JLabel("No items found.");
         emptyListLabel.setHorizontalAlignment(SwingConstants.CENTER);
